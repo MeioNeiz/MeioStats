@@ -1,5 +1,14 @@
 # Meio Stats
 
+## 1.3.0
+
+- Forever's dungeon cap: the Zones tab counts your fresh dungeons this hour ("3 of 5"), for
+  the whole account, and says when the next one frees. A chat line at the 4th and 5th tells
+  how many are left (`/stats cap off` to stop it). A reset ends the run, so going back in
+  counts as a new one
+- With MeioDeaths, the deaths column in Each level uses its count when higher (deaths from
+  before MeioStats was installed)
+
 ## 1.2.0
 
 - Your journey on the world map: a dotted trail where you've been, with where you levelled,

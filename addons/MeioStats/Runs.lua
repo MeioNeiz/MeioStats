@@ -82,6 +82,7 @@ local function Enter()
       run = { name = name, level = lvl, start = K.Now(), secs = 0, xp = 0, kills = 0,
         gold = 0, deaths = 0 }
       table.insert(db.runs, run)
+      R.Entered(name)
       while #db.runs > MAX_RUNS do table.remove(db.runs, 1) end
       -- at the entrance: inside, the map has no position, so the last one outside
       local m = K.Journey and K.Journey.Mark("run", name, lvl)
@@ -152,6 +153,56 @@ function R.OpenWorldRate(from, to)
   end
   return secs >= 600 and xp / secs * 3600 or nil
 end
+
+------------------------------------------------------------------------------ hourly cap
+-- Forever lets you into R.CAP fresh dungeon instances an hour (hotfix 20 Nov: 5, was 10).
+-- Every new run is one, kept for the whole account in MeioStatsDB.entries = { { t, name,
+-- char } }. A reset ends the run, so going back in after it counts again.
+R.CAP = 5
+local HOUR = 3600
+
+local function Entries()
+  MeioStatsDB = MeioStatsDB or {}
+  local list = MeioStatsDB.entries or {}
+  MeioStatsDB.entries = list
+  local now = K.Now()
+  while list[1] and now - list[1].t >= HOUR do table.remove(list, 1) end
+  return list
+end
+
+-- fresh entries in the last hour, and when the oldest drops out
+function R.ThisHour()
+  local list = Entries()
+  return #list, list[1] and list[1].t + HOUR or nil
+end
+
+local function Clock(t) return date("%H:%M", t) end
+
+function R.CapText()
+  local n, free = R.ThisHour()
+  local text = ("%d of %d fresh dungeons this hour"):format(n, R.CAP)
+  if n >= R.CAP and free then return text .. ", next at " .. Clock(free) end
+  return text
+end
+
+function R.Entered(name)
+  local list = Entries()
+  list[#list + 1] = { t = K.Now(), name = name, char = UnitName("player") }
+  if #list >= R.CAP - 1 and K.Option("capLine") then
+    local _, free = R.ThisHour()
+    local left = R.CAP - #list
+    K.Print(("%d of %d fresh dungeons this hour (%s); %s"):format(#list, R.CAP, name,
+      left > 0 and (left .. " left, the first frees at " .. Clock(free))
+        or ("the next frees at " .. Clock(free))))
+  end
+end
+
+local RESET = INSTANCE_RESET_SUCCESS and ("^" .. INSTANCE_RESET_SUCCESS
+  :gsub("([%(%)%.%+%-%*%?%[%]%^%$])", "%%%1"):gsub("%%s", "(.+)") .. "$")
+K.On("CHAT_MSG_SYSTEM", function(msg)
+  local name = RESET and type(msg) == "string" and msg:match(RESET)
+  if name and run and run.name == name and not (zone and zone.dungeon) then EndRun() end
+end)
 
 K.OnLoad(function(d)
   db = d

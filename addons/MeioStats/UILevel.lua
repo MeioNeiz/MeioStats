@@ -132,6 +132,15 @@ local function Build(p)
   p.histEmpty:SetPoint("CENTER", 0, -10)
 end
 
+-- MeioDeaths also knows deaths from before MeioStats was installed (and RXP's earlier
+-- counts): its number wins when higher, shown plain since it covers the whole level
+local function DeathsAt(level, own)
+  local api = _G.MeioDeathsAPI
+  if not (api and api.GetCountAtLevel) then return end
+  local ok, n = pcall(api.GetCountAtLevel, level)
+  if ok and type(n) == "number" and n > (own or 0) then return tostring(n) end
+end
+
 local function Refresh(p)
   local rec, lvl = L.Current()
   local xp, max = UnitXP("player"), math.max(UnitXPMax("player"), 1)
@@ -217,7 +226,7 @@ local function Refresh(p)
         real = e.real and Dim(K.Duration(e.real)) or "",
         kills = Count(r.kills),
         quests = Count(r.quests),
-        deaths = Count(r.deaths),
+        deaths = DeathsAt(e.l, r.deaths) or Count(r.deaths),
         gold = Count(gold, K.Coins(gold, gold < 0)),
       }
       for key, fs in pairs(row.cells) do fs:SetText(cells[key]) end

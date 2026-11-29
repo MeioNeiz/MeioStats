@@ -59,6 +59,9 @@ local function Register()
   Toggle("dingLine", "Level-up summary", "At each new level, one chat line: how long the"
     .. " level took against the one before, and its kills and quests"
     .. " (/stats ding on||off).")
+  Toggle("capLine", "Dungeon cap", "Entering your 4th and 5th fresh dungeon within an hour"
+    .. " (Forever's cap is 5, for the whole account), one chat line says how many are left"
+    .. " and when the next one frees (/stats cap on||off).")
   Settings.RegisterAddOnCategory(category)
 end
 

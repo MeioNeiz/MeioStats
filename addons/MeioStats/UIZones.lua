@@ -90,7 +90,9 @@ local function Build(p)
   p.runs:SetPoint("TOPLEFT")
   p.runs:SetPoint("TOPRIGHT")
   p.runs:SetHeight(28 + RUN_ROWS * 21 + 4)
-  W.Header(p.runs, "Dungeon runs")
+  local head = W.Header(p.runs, "Dungeon runs")
+  p.cap = W.Text(p.runs, "GameFontDisableSmall", "LEFT")
+  p.cap:SetPoint("LEFT", head, "RIGHT", 12, 0)
   local t = W.Table(p.runs, RUN_COLS, { rows = RUN_ROWS, lead = 230, bar = true })
   p.runRows = t.rows
   for _, r in ipairs(t.rows) do
@@ -118,6 +120,7 @@ end
 
 local function Refresh(p)
   local runs = R.Runs()
+  p.cap:SetText(R.CapText())
   local best = 1
   for i = 1, math.min(#runs, RUN_ROWS) do
     best = math.max(best, Rate(runs[i].xp, runs[i].secs) or 0)

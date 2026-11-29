@@ -91,6 +91,7 @@ K.OPTIONS = {
   questBar = { label = "quest XP band", default = false },
   questOpen = { label = "quests in progress", default = false },
   dingLine = { label = "level-up summary", default = true },
+  capLine = { label = "dungeon cap line", default = true },
   trail = { label = "trail on the world map", default = true },
   heat = { label = "grind spots on the world map", default = true },
 }
@@ -137,6 +138,10 @@ local HELP = {
   end },
   { "/stats questxp progress on||off", function()
     return "quests in progress: a fainter band past it" .. Now("questOpen")
+  end },
+  { "/stats cap on||off", function()
+    return "dungeon cap: a chat line at 4 and 5 of Forever's 5 fresh dungeons an hour"
+      .. Now("capLine")
   end },
   { "/stats ding on||off", function()
     return "level-up summary: time, kills and quests in chat at each level"
@@ -187,6 +192,7 @@ local commands = {
   help = Help,
   questxp = QuestXPCmd,
   ding = function(rest) return OptionCmd("dingLine", rest:lower(), "ding " .. rest) end,
+  cap = function(rest) return OptionCmd("capLine", rest:lower(), "cap " .. rest) end,
   trail = function(rest) return OptionCmd("trail", rest:lower(), "trail " .. rest) end,
   heat = function(rest) return OptionCmd("heat", rest:lower(), "heat " .. rest) end,
   replay = function(rest) K.JourneyMap.Replay(tonumber(rest)) end,
