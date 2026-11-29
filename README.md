@@ -35,7 +35,7 @@ tabs. It records from the moment you install it.
   on crafted items, item worth in Wealth) and MeioDeaths (deaths from before you installed
   it) are optional: without them the rest still works
 
-Settings: Esc > Options > AddOns > MeioStats, or `/stats settings`.
+Settings: Esc > Options > AddOns > MeioStats, or `/stats settings`. New extras start off.
 
 - `/stats`: open or close the window (`/meiostats` too)
 - `/stats level`, `/stats zones`, `/stats journey`, `/stats farming`, `/stats wealth`,
