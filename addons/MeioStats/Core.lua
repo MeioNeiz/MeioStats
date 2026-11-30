@@ -144,8 +144,8 @@ local HELP = {
       .. Now("capLine")
   end },
   { "/stats ding on||off", function()
-    return "level-up summary: time, kills and quests in chat at each level"
-      .. Now("dingLine")
+    return "level-up summary: time, kills and quests in chat at each level, unless MeioDing's"
+      .. " card shows it" .. Now("dingLine")
   end },
   { "/stats reset", "put the window and the farming tracker back where they start" },
 }

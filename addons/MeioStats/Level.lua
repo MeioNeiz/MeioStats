@@ -373,6 +373,14 @@ K.On("PLAYER_XP_UPDATE", function(unit)
   if unit == nil or unit == "player" then Measure() end
 end)
 
+-- MeioDing's level-up card shows our numbers for the level: the chat line would repeat it
+function L.DingCardShows()
+  local D = _G.MeioDing
+  if type(D) ~= "table" or type(D.Option) ~= "function" then return false end
+  local ok, on = pcall(D.Option, "auto")
+  return ok and on == true
+end
+
 K.On("PLAYER_LEVEL_UP", function(newLevel)
   local now = K.Now()
   local old = db.levels[newLevel - 1]
@@ -390,7 +398,7 @@ K.On("PLAYER_LEVEL_UP", function(newLevel)
   C_Timer.After(2, L.RequestPlayed)
   -- after Blizzard's own level-up lines
   C_Timer.After(1, function()
-    local line = K.Option("dingLine") and L.SummaryLine(newLevel)
+    local line = K.Option("dingLine") and not L.DingCardShows() and L.SummaryLine(newLevel)
     if line then K.Print(line) end
   end)
   if K.UI then K.UI.Dirty("level") end

@@ -43,7 +43,7 @@ Settings: Esc > Options > AddOns > MeioStats, or `/stats settings`. New extras s
 - `/stats farm start|stop`: a farming session
 - `/stats replay [level]`: replay your trail on the world map
 - `/stats trail on|off`, `/stats heat on|off`: the trail and grind spots on the map
-- `/stats ding on|off`: the level-up chat line
+- `/stats ding on|off`: the level-up chat line (not while Meio Ding's level-up card shows)
 - `/stats cap on|off`: the chat line at the 4th and 5th fresh dungeon in an hour
 - `/stats reset`: put the window and the farming tracker back where they start
 - `/stats help`: all of these in chat

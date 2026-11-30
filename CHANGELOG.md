@@ -1,5 +1,12 @@
 # Meio Stats
 
+## 1.3.1
+
+- With Meio Ding, the level-up chat line steps aside while its level-up card shows the same
+  numbers; turn the card off there and the line comes back
+- With Meionomics, the Money tab reads the ledger Meionomics uses (its own book when it keeps
+  one), and TSM's as before otherwise
+
 ## 1.3.0
 
 - Forever's dungeon cap: the Zones tab counts your fresh dungeons this hour ("3 of 5"), for

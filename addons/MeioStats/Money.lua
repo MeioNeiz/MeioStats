@@ -1,7 +1,8 @@
--- Money: what was sold, bought and earned, per item and in total, from TSM's accounting
--- ledger (TradeSkillMasterDB csv*, every character on this realm, as of login: TSM writes
--- on logout). Auction sale prices there are already net of the AH cut. Nothing is
--- recorded here.
+-- Money: what was sold, bought and earned, per item and in total, from the ledger
+-- Meionomics uses (Prices.LedgerCsv: its own book, or TSM's), else TSM's accounting ledger
+-- (TradeSkillMasterDB csv*, every character on this realm, as of login: TSM writes on
+-- logout). Same CSV shape either way; auction sale prices are already net of the AH cut.
+-- Nothing is recorded here.
 -- Parsed once, on the first call. Public, read by Meionomics' Shift ledger:
 --   MeioStats.Money.ItemTotals(itemID) -> nil (never sold or bought) or { sold, revenue,
 --     bought, spent, profit, basis = "buy" | "craft" | nil, vendor }; integers, copper.
@@ -37,19 +38,33 @@ local function Day(t)
   return d
 end
 
+local KINDS = { "Sales", "Buys", "Expense", "Income" }
+
+-- -> { { kind, csv, true } } from Meionomics, or nil when it has none
+local function MeionomicsLedgers()
+  local P = Meionomics and Meionomics.Prices
+  if not (P and type(P.LedgerCsv) == "function") then return nil end
+  local out = {}
+  for _, kind in ipairs(KINDS) do
+    local ok, csv = pcall(P.LedgerCsv, "csv" .. kind)
+    if ok and type(csv) == "string" then out[#out + 1] = { kind, csv, true } end
+  end
+  return #out > 0 and out or nil
+end
+
 local function Parse()
   items = {}
   totals = { revenue = 0, spent = 0, ahRevenue = 0, vendorRevenue = 0, expense = 0,
     income = 0, expenses = {}, days = {}, first = math.huge }
-  local db = type(TradeSkillMasterDB) == "table" and TradeSkillMasterDB
-  if not db then return end
   local row = "\ni:(%d+)[^,\n]*,%d+,(%d+),(%d+),[^,\n]*,[^,\n]*,(%d+),([^,\n]*)"
   local money = "\n([^,\n]*),(%d+),[^,\n]*,[^,\n]*,(%d+)"
+  local ledgers, here = MeionomicsLedgers(), false
+  local db = not ledgers and type(TradeSkillMasterDB) == "table" and TradeSkillMasterDB
+  ledgers = ledgers or {}
   -- keys are r@<realm>@internalData@csv<Kind>; some clients scope by realm type ("PvP")
   -- rather than realm name, so with no key for this realm every realm is read
-  local ledgers, here = {}, false
   local realm = GetRealmName()
-  for key, csv in pairs(db) do
+  for key, csv in pairs(db or {}) do
     local r, kind
     if type(key) == "string" and type(csv) == "string" then
       r, kind = key:match("^r@(.-)@internalData@csv(%a+)$")
@@ -103,7 +118,9 @@ end
 
 local function Ensure() if not items then Parse() end end
 
-function M.HasLedger() return type(TradeSkillMasterDB) == "table" end
+function M.HasLedger()
+  return type(TradeSkillMasterDB) == "table" or MeionomicsLedgers() ~= nil
+end
 
 local function CraftCost(id)
   local R = Meionomics and Meionomics.Recipes
