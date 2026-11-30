@@ -52,6 +52,39 @@ function K.Coins(c, signed)
   return (neg and "-" or (signed and "+" or "")) .. text
 end
 
+-- GlobalStrings sentence -> function(msg) returning its values in argument order, or nil.
+-- Handles positional %2$s (some locales reorder), so callers never rely on capture order.
+-- tail: pattern appended after the sentence, e.g. "$"
+function K.Matcher(fmt, tail)
+  if type(fmt) ~= "string" then return nil end
+  local pat, order, i = "^", {}, 1
+  local function Lit(s) return (s:gsub("[%(%)%.%%%+%-%*%?%[%]%^%$]", "%%%0")) end
+  while true do
+    local s, e, num, kind = fmt:find("%%(%d*)%$?([sd%%])", i)
+    if not s then pat = pat .. Lit(fmt:sub(i)) break end
+    pat = pat .. Lit(fmt:sub(i, s - 1))
+    if kind == "%" then
+      pat = pat .. "%%"
+    else
+      order[#order + 1] = tonumber(num) or #order + 1
+      -- shortest text, so a tail like "%.?$" keeps the full stop out of the value; at the
+      -- very end with no tail it must take the rest
+      local last = e == #fmt and not tail
+      pat = pat .. (kind == "d" and "(%d+)" or last and "(.+)" or "(.-)")
+    end
+    i = e + 1
+  end
+  pat = pat .. (tail or "")
+  local n = #order
+  return function(msg)
+    local caps = { msg:match(pat) }
+    if caps[1] == nil then return nil end
+    local out = {}
+    for k, arg in ipairs(order) do out[arg] = caps[k] end
+    return unpack(out, 1, n)
+  end
+end
+
 function K.NpcID(guid)
   if not K.Usable(guid) then return nil end
   local kind, _, _, _, _, id = strsplit("-", guid)

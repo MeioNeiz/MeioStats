@@ -1,5 +1,11 @@
 # Meio Stats
 
+## 1.3.2
+
+- Non-English clients: experience, gold, loot and dungeon chat lines are now read from the
+  game's own wording in your language, so the tabs fill in on those clients too
+- With Meio Hub, its launcher shows your XP per hour and the time to your next level
+
 ## 1.3.1
 
 - With Meio Ding, the level-up chat line steps aside while its level-up card shows the same

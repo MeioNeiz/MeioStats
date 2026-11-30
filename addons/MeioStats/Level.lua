@@ -80,18 +80,12 @@ K.On("TIME_PLAYED_MSG", function(total, levelTime)
 end)
 
 ------------------------------------------------------------------------------ XP sources
-local function Pattern(fmt)
-  if not fmt then return nil end
-  local p = fmt:gsub("([%(%)%.%+%-%*%?%[%]%^%$])", "%%%1")
-  p = p:gsub("%%s", "(.-)"):gsub("%%d", "(%%d+)")
-  return "^" .. p
-end
-
+local NONE = function() end
 local P = {}
 local function Patterns()
-  P.rested = Pattern(COMBATLOG_XPGAIN_EXHAUSTION1)
-  P.kill = Pattern(COMBATLOG_XPGAIN_FIRSTPERSON)
-  P.explore = Pattern(ERR_ZONE_EXPLORED_XP)
+  P.rested = K.Matcher(COMBATLOG_XPGAIN_EXHAUSTION1) or NONE
+  P.kill = K.Matcher(COMBATLOG_XPGAIN_FIRSTPERSON) or NONE
+  P.explore = K.Matcher(ERR_ZONE_EXPLORED_XP) or NONE
 end
 
 local function Add(rec, src, xp)
@@ -157,9 +151,12 @@ end
 
 local function OnCombatXP(msg)
   if not K.Usable(msg) then return end
-  local name, total, bonus = msg:match(P.rested or "^$")
-  local rested = bonus and tonumber(bonus:match("%+(%d+)"))
-  if not name then name, total = msg:match(P.kill) end
+  -- rested: name, xp, bonus ("+N"), bonus kind
+  ---@diagnostic disable-next-line: unbalanced-assignments
+  local name, total, bonus, kind = P.rested(msg)
+  local rested = name and tonumber((bonus or ""):match("%d+") or (kind or ""):match("%d+"))
+  ---@diagnostic disable-next-line: unbalanced-assignments
+  if not name then name, total = P.kill(msg) end
   total = tonumber(total)
   if not (name and total) then return end
   rested = rested and math.min(rested, total) or 0
@@ -176,7 +173,8 @@ end
 local lastExplore
 local function OnSystem(msg)
   if not K.Usable(msg) or msg == lastExplore then return end
-  local _, xp = msg:match(P.explore or "^$")
+  ---@diagnostic disable-next-line: unbalanced-assignments
+  local _, xp = P.explore(msg)
   if not xp then return end
   lastExplore = msg
   C_Timer.After(1, function() lastExplore = nil end)
@@ -441,5 +439,16 @@ K.On("PLAYER_LOGOUT", function()
   end
 end)
 
-L._test = { Pattern = Pattern, Explain = Explain, Measure = Measure,
+-- MeioHub's launcher line, no dependency either way
+_G.MeioHubSummaries = _G.MeioHubSummaries or {}
+_G.MeioHubSummaries.MeioStats = function()
+  if not session then return end
+  local now, sess = L.Rates()
+  local rate = (now and now > 0) and now or sess
+  if not rate or rate <= 0 then return end
+  local eta = L.ETA()
+  return K.Count(rate) .. " XP per hour" .. (eta and (", level in " .. K.Duration(eta)) or "")
+end
+
+L._test = { Explain = Explain, Measure = Measure,
   OnCombatXP = OnCombatXP, OnSystem = OnSystem }

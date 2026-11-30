@@ -197,10 +197,9 @@ function R.Entered(name)
   end
 end
 
-local RESET = INSTANCE_RESET_SUCCESS and ("^" .. INSTANCE_RESET_SUCCESS
-  :gsub("([%(%)%.%+%-%*%?%[%]%^%$])", "%%%1"):gsub("%%s", "(.+)") .. "$")
+local RESET = K.Matcher(INSTANCE_RESET_SUCCESS, "$")
 K.On("CHAT_MSG_SYSTEM", function(msg)
-  local name = RESET and type(msg) == "string" and msg:match(RESET)
+  local name = RESET and type(msg) == "string" and RESET(msg)
   if name and run and run.name == name and not (zone and zone.dungeon) then EndRun() end
 end)
 

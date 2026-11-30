@@ -108,17 +108,12 @@ local function OnMoney()
 end
 
 ------------------------------------------------------------------------------ items
-local function Pattern(fmt)
-  if not fmt then return nil end
-  local p = fmt:gsub("([%(%)%.%+%-%*%?%[%]%^%$])", "%%%1")
-  p = p:gsub("%%s", "(.+)"):gsub("%%d", "(%%d+)"):gsub("%%%.$", "")
-  -- this client's loot lines have no full stop; others' do
-  return "^" .. p .. "%.?$"
-end
 local LOOT = {}
 for _, f in ipairs({ "LOOT_ITEM_SELF_MULTIPLE", "LOOT_ITEM_SELF", "LOOT_ITEM_PUSHED_SELF_MULTIPLE",
   "LOOT_ITEM_PUSHED_SELF" }) do
-  if _G[f] then LOOT[#LOOT + 1] = { Pattern(_G[f]), pushed = f:find("PUSHED") ~= nil } end
+  -- this client's loot lines have no full stop; others' do
+  local m = type(_G[f]) == "string" and K.Matcher(_G[f]:gsub("%.$", ""), "%.?$")
+  if m then LOOT[#LOOT + 1] = { m, pushed = f:find("PUSHED") ~= nil } end
 end
 
 local function ItemID(link) return tonumber(link:match("item:(%d+)")) end
@@ -137,8 +132,13 @@ end
 -- "You receive loot: [x]x3." -> link, 3, pushed (a reward, not loot)
 function G.ParseLoot(msg)
   for _, p in ipairs(LOOT) do
-    local link, n = msg:match(p[1])
-    if link then return link, tonumber(n) or 1, p.pushed end
+    local a, b = p[1](msg)
+    if a then
+      -- by type, not position: the link has |H, the count is a number
+      local link, n = a, b
+      if not (type(a) == "string" and a:find("|H")) then link, n = b, a end
+      if link then return link, tonumber(n) or 1, p.pushed end
+    end
   end
 end
 
