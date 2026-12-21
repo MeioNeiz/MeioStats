@@ -33,6 +33,9 @@ local function Register()
       K.ResetWindow,
       "Put the window back in the middle of the screen (same as /stats reset).", true))
   end
+  Toggle("baseRate", "Rate without rested", "The Levelling tab also shows XP per hour without"
+    .. " the rested bonus, for this session and on each level's hover, so a rested evening"
+    .. " compares fairly with an unrested one (/stats base on||off).")
   if layout and CreateSettingsListSectionHeaderInitializer then
     layout:AddInitializer(CreateSettingsListSectionHeaderInitializer("XP bar",
       "Blizzard's XP bar. FlareUI replaces it with its own, which has a Quest XP setting."))

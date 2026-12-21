@@ -60,6 +60,15 @@ local function RowTooltip(row)
     for _, l in ipairs(legend) do
       tt:AddLine("  " .. W.Paint(l[2] --[[@as table]], l[1] --[[@as string]]))
     end
+    -- a level joined part way has all its time but only some of its XP
+    if K.Option("baseRate") and e.played >= 300 and not r.partial then
+      local rested = r.xp.rested or 0
+      tt:AddDoubleLine("XP per hour", K.Count(total / e.played * 3600), 1, 0.82, 0, 1, 1, 1)
+      if rested > 0 and L.RestedKnown(r, total) then
+        tt:AddDoubleLine("Without rested", K.Count((total - rested) / e.played * 3600),
+          1, 0.82, 0, 1, 1, 1)
+      end
+    end
   end
   if e.played > 0 and (r.kills or 0) > 0 then
     tt:AddDoubleLine("Kills per hour", K.Count(r.kills / e.played * 3600), 1, 0.82, 0,
@@ -179,7 +188,9 @@ local function Refresh(p)
   p.srcLevelLabel:SetText(("This level: %s XP"):format(K.Count(total)))
   p.srcLevel:SetSegments(segs)
   local ssegs, slegend, stotal = Sources(s.src or {})
-  p.srcSessLabel:SetText(("This session: %s XP"):format(K.Count(stotal)))
+  local base = K.Option("baseRate") and L.BaseRate()
+  p.srcSessLabel:SetText(("This session: %s XP"):format(K.Count(stotal))
+    .. (base and (", %s/h without rested"):format(K.Count(base)) or ""))
   p.srcSess:SetSegments(ssegs)
   p.legend:Set(#legend > 0 and legend or slegend)
 

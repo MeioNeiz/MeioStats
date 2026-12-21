@@ -64,7 +64,8 @@ function L.Current()
   local lvl = UnitLevel("player")
   local rec = db.levels[lvl]
   if not rec then
-    rec = { xp = {}, kills = 0, quests = 0, partial = true, firstSeen = K.Now() }
+    rec = { xp = {}, kills = 0, quests = 0, partial = true, firstSeen = K.Now(),
+      restedKnown = true }
     db.levels[lvl] = rec
   end
   return rec, lvl
@@ -83,7 +84,12 @@ end)
 local NONE = function() end
 local P = {}
 local function Patterns()
-  P.rested = K.Matcher(COMBATLOG_XPGAIN_EXHAUSTION1) or NONE
+  -- a raid's line ends in its penalty, not the bonus: it only fitted the plain kill line
+  P.rested = {}
+  for _, fmt in ipairs({ COMBATLOG_XPGAIN_EXHAUSTION1 or false,
+    COMBATLOG_XPGAIN_EXHAUSTION1_RAID or false }) do
+    P.rested[#P.rested + 1] = K.Matcher(fmt)
+  end
   P.kill = K.Matcher(COMBATLOG_XPGAIN_FIRSTPERSON) or NONE
   P.explore = K.Matcher(ERR_ZONE_EXPLORED_XP) or NONE
 end
@@ -111,7 +117,13 @@ local function Explain()
       p.xp, left = p.xp - take, left - take
       if p.xp <= 0 then table.remove(pending, 1) end
     end
-    if left > 0 then Add(rec, combat and "kill" or "other", left) end
+    if left > 0 then
+      Add(rec, combat and "kill" or "other", left)
+      if combat then
+        rec.unsure = (rec.unsure or 0) + left
+        if session then session.unsure = (session.unsure or 0) + left end
+      end
+    end
   end
   wipe(deltas)
   for i = #pending, 1, -1 do
@@ -152,8 +164,12 @@ end
 local function OnCombatXP(msg)
   if not K.Usable(msg) then return end
   -- rested: name, xp, bonus ("+N"), bonus kind
-  ---@diagnostic disable-next-line: unbalanced-assignments
-  local name, total, bonus, kind = P.rested(msg)
+  local name, total, bonus, kind
+  for _, match in ipairs(P.rested) do
+    ---@diagnostic disable-next-line: unbalanced-assignments
+    name, total, bonus, kind = match(msg)
+    if name then break end
+  end
   local rested = name and tonumber((bonus or ""):match("%d+") or (kind or ""):match("%d+"))
   ---@diagnostic disable-next-line: unbalanced-assignments
   if not name then name, total = P.kill(msg) end
@@ -229,6 +245,19 @@ function L.Rates()
   local total = session and session.xp or 0
   return span >= 60 and recent / span * 3600 or nil,
     active >= 60 and total / active * 3600 or nil
+end
+
+-- Is a level's or session's rested bonus all told apart from its kills? restedKnown: recorded
+-- since raid kill lines are read; unsure: kill XP whose chat line couldn't be read
+function L.RestedKnown(rec, total)
+  return rec.restedKnown == true and (rec.unsure or 0) <= total * 0.05
+end
+
+-- this session's XP/hour without the rested bonus, nil until some of the XP was rested
+function L.BaseRate()
+  local active, rested = L.ActiveSecs(), session and session.src and session.src.rested or 0
+  if active < 60 or rested <= 0 or not L.RestedKnown(session, session.xp) then return nil end
+  return (session.xp - rested) / active * 3600
 end
 
 -- seconds of play to the next level, by the rate now (session if quiet lately)
@@ -354,7 +383,8 @@ K.On("PLAYER_ENTERING_WORLD", function(initial, reload)
     gains, L.buckets, afk = live.gains or {}, live.buckets or {}, live.afk or {}
   else
     sessionStart = K.Clock()
-    session = { start = K.Now(), secs = 0, xp = 0, from = UnitLevel("player") }
+    session = { start = K.Now(), secs = 0, xp = 0, from = UnitLevel("player"),
+      restedKnown = true }
     table.insert(db.sessions, session)
     while #db.sessions > MAX_SESSIONS do table.remove(db.sessions, 1) end
   end
@@ -389,7 +419,7 @@ K.On("PLAYER_LEVEL_UP", function(newLevel)
     old.done, old.dinged = true, now
   end
   -- XP already measured into the new level (event order varies) is kept
-  local rec = db.levels[newLevel] or { xp = {}, kills = 0, quests = 0 }
+  local rec = db.levels[newLevel] or { xp = {}, kills = 0, quests = 0, restedKnown = true }
   rec.startReal, rec.startPlayed, rec.partial, rec.firstSeen = now, L.PlayedNow(), nil, nil
   db.levels[newLevel] = rec
   -- the client's level time is exact; ours is off by the time since the last request

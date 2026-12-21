@@ -1,5 +1,14 @@
 # Meio Stats
 
+## 1.4.0
+
+- New, off at first: XP per hour without the rested bonus, so a rested evening compares fairly
+  with an unrested one. The Levelling tab shows it for this session, and hovering a level
+  shows its XP per hour, and from your next level on also that figure without the bonus
+  (`/stats base on`, or the Rate without rested setting)
+- Fixed: the rested bonus on kills in a raid counted as Kills; it now counts as
+  Rested, from this version on
+
 ## 1.3.2
 
 - Non-English clients: experience, gold, loot and dungeon chat lines are now read from the

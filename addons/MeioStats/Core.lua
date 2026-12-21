@@ -124,6 +124,7 @@ K.OPTIONS = {
   questBar = { label = "quest XP band", default = false },
   questOpen = { label = "quests in progress", default = false },
   dingLine = { label = "level-up summary", default = true },
+  baseRate = { label = "XP per hour without rested", default = false },
   capLine = { label = "dungeon cap line", default = true },
   trail = { label = "trail on the world map", default = true },
   heat = { label = "grind spots on the world map", default = true },
@@ -139,7 +140,10 @@ function K.SetOption(key, on)
   K.db[key] = on
   if K.QuestXP then K.QuestXP.Refresh() end
   if K.JourneyMap then K.JourneyMap.Refresh() end
-  if K.UI then K.UI.Dirty("journey") end
+  if K.UI then
+    K.UI.Dirty("journey")
+    K.UI.Dirty("level")
+  end
 end
 
 local function Cmd(text) return "|cffffd100" .. text .. "|r" end
@@ -171,6 +175,10 @@ local HELP = {
   end },
   { "/stats questxp progress on||off", function()
     return "quests in progress: a fainter band past it" .. Now("questOpen")
+  end },
+  { "/stats base on||off", function()
+    return "XP per hour without the rested bonus, beside where the XP came from"
+      .. Now("baseRate")
   end },
   { "/stats cap on||off", function()
     return "dungeon cap: a chat line at 4 and 5 of Forever's 5 fresh dungeons an hour"
@@ -225,6 +233,7 @@ local commands = {
   help = Help,
   questxp = QuestXPCmd,
   ding = function(rest) return OptionCmd("dingLine", rest:lower(), "ding " .. rest) end,
+  base = function(rest) return OptionCmd("baseRate", rest:lower(), "base " .. rest) end,
   cap = function(rest) return OptionCmd("capLine", rest:lower(), "cap " .. rest) end,
   trail = function(rest) return OptionCmd("trail", rest:lower(), "trail " .. rest) end,
   heat = function(rest) return OptionCmd("heat", rest:lower(), "heat " .. rest) end,
